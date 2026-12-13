@@ -61,15 +61,18 @@ theorem art50_effective_cliff_concrete :
 /-! ## 二、涉诈不准出境双轨权限与 6–36 个月闭区间门控（第 36 条） -/
 
 /-- 第 36 条两款对应的不准出境决定机关层级区分。 -/
-@[legal_model] inductive PublicSecurityLevel where
+@[legal_model, legal_non_action] inductive PublicSecurityLevel where
   /-- 县级及以下公安机关（不具备第 36 条第 2 款决定权）。 -/
   | belowPrefecture
   /-- 设区的市级以上公安机关（具备第 36 条第 2 款法定决定权）。 -/
   | prefectureOrHigher
   deriving DecidableEq, Repr
 
+attribute [legal_auxiliary "县级及以下公安机关不在第36条第2款‘设区的市级以上公安机关’明列范围内，用作层级越权边界反例"]
+  PublicSecurityLevel.belowPrefecture
+
 /-- 第 36 条第 1 款与第 2 款分别对应的决定机关类别。 -/
-@[legal_model] inductive ExitBanAuthorityKind where
+@[legal_model, legal_non_action] inductive ExitBanAuthorityKind where
   /-- 移民管理机构（第 36 条第 1 款决定机关，亦为第 2 款执行机关）。 -/
   | immigrationAuthority
   /-- 设区的市级以上公安机关（第 36 条第 2 款决定机关）。 -/
@@ -132,6 +135,36 @@ theorem art50_effective_cliff_concrete :
      assumptions := ["三年按 36 个整月计量；不准出境期限为包含端点的闭区间 [6, 36]。"]
      externalFacts := ["公安机关行政层级、涉诈刑事处罚生效记录、处罚完毕事实及拟定不准出境月数。"] },
    (exitBanDurationValid, art36p2ExitBanAuthorized)⟩
+
+/-- 第 36 条第 2 款明列具有决定权的公安机关层级集合。 -/
+@[legal_model] def publicSecurityLevelScope : LegalModel (List PublicSecurityLevel) :=
+  ⟨art36p2Binding.reading, [.prefectureOrHigher]⟩
+
+/-- 第 36 条第 2 款公安机关层级明列词项与构造子映射。 -/
+@[legal_model] def publicSecurityLevelMapping : LegalModel.EnumerationMapping publicSecurityLevelScope :=
+  { entries := [("设区的市级以上公安机关", [.prefectureOrHigher])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
+/-- 第 36 条两款明列的两类不准出境决定机关集合。 -/
+@[legal_model] def exitBanAuthorityScope : LegalModel (List ExitBanAuthorityKind) :=
+  ⟨{ source := sourceArt36p1
+     methods := [.literal, .systematic]
+     conclusion := "第 36 条第 1 款与第 2 款分别列明移民管理机构与设区的市级以上公安机关两类不准出境决定机关。"
+     scopeNote := "两款决定机关各自对应独立事由，不得互换。"
+     supporting := [⟨sourceArt36p2, .relatedProvision, "第 36 条第 2 款规定设区的市级以上公安机关的限制出境决定权。"⟩] },
+   [.immigrationAuthority, .prefectureOrHigherPublicSecurity]⟩
+
+/-- 第 36 条两类不准出境决定机关明列词项与构造子映射。 -/
+@[legal_model] def exitBanAuthorityMapping : LegalModel.EnumerationMapping exitBanAuthorityScope :=
+  { entries := [("移民管理机构", [.immigrationAuthority]),
+      ("设区的市级以上公安机关", [.prefectureOrHigherPublicSecurity])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
 
 /-- 第 36 条第 1 款充要定理：移民管理机构依本款取得不准出境决定前提，当且仅当决定机关为移民管理机构且两项实质前提均已查明。 -/
 theorem art36p1_eligible_iff (auth : Option ExitBanAuthorityKind) (r s : FactStatus) :
@@ -208,7 +241,7 @@ theorem art36_cliffs_concrete :
 /-! ## 三、三组“违法所得 1–10 倍 + 定额兜底”罚则与拘留分流（第 38 条第 2 款、第 42 条、第 44 条） -/
 
 /-- 第 38 条第 2 款、第 42 条、第 44 条三组“违法所得倍数 + 定额兜底”罚则轨道。 -/
-@[legal_model] inductive GainPenaltyTrack where
+@[legal_model, legal_non_action] inductive GainPenaltyTrack where
   /-- 第 38 条第 2 款：涉诈活动或提供帮助尚不构成犯罪（阈值 1 万元，兜底 10 万元，强制拘留 10–15 日）。 -/
   | art38p2GeneralHelp
   /-- 第 42 条：违反第 14 条、第 25 条第 1 款（阈值 5 万元，兜底 50 万元，情节严重并处 15 日以下拘留）。 -/
@@ -280,6 +313,20 @@ theorem art36_cliffs_concrete :
      externalFacts := ["行为尚不构成犯罪的定性、查明之违法所得金额及是否属于情节严重。"] },
    (gainThresholdFen, fallbackFineCapFen, gainFineRangeFen, gainDetentionDays)⟩
 
+/-- 第 38 条第 2 款、第 42 条、第 44 条三组违法所得倍数罚则轨道集合。 -/
+@[legal_model] def gainPenaltyTrackScope : LegalModel (List GainPenaltyTrack) :=
+  ⟨gainPenaltyBinding.reading, [.art38p2GeneralHelp, .art42DeviceOrSupport, .art44AccountTrade]⟩
+
+/-- 三组违法所得倍数罚则原文词项与构造子映射。 -/
+@[legal_model] def gainPenaltyTrackMapping : LegalModel.EnumerationMapping gainPenaltyTrackScope :=
+  { entries := [("违法所得不足一万元", [.art38p2GeneralHelp]),
+      ("违反本法第十四条、第二十五条第一款规定", [.art42DeviceOrSupport]),
+      ("违反本法第三十一条第一款规定", [.art44AccountTrade])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
 /-- 结构恒等式：三条罚则的定额兜底上限恒等于门槛违法所得的精确 10 倍。 -/
 theorem gainPenalty_fallback_eq_ten_threshold (track : GainPenaltyTrack) :
     fallbackFineCapFen track = 10 * gainThresholdFen track := by
@@ -346,7 +393,7 @@ theorem gainPenalty_cliffs_concrete :
 /-! ## 四、四类机构双层罚则阶梯、双罚隔离与专属处置权限差异（第 39、40、41、43 条） -/
 
 /-- 第 39、40、41、43 条分别对应的机构违规条款轨道。 -/
-@[legal_model] inductive EntityPenaltyArticle where
+@[legal_model, legal_non_action] inductive EntityPenaltyArticle where
   /-- 第 39 条：电信业务经营者违反本法列举规定。 -/
   | art39Telecom
   /-- 第 40 条：银行业金融机构、非银行支付机构违反本法列举规定。 -/
@@ -358,7 +405,7 @@ theorem gainPenalty_cliffs_concrete :
   deriving DecidableEq, Repr
 
 /-- 第 39、40、41、43 条共同采用的违法情节两档划分。 -/
-@[legal_model] inductive EntityViolationSeverity where
+@[legal_model, legal_non_action] inductive EntityViolationSeverity where
   | minor
   | serious
   deriving DecidableEq, Repr
@@ -441,6 +488,33 @@ theorem gainPenalty_cliffs_concrete :
      externalFacts := ["违规主体类别、是否命中对应条款列举情形及情节较轻/严重的裁量定性。"] },
    entityPenaltySpec⟩
 
+/-- 第 39、40、41、43 条四类机构罚则条款集合。 -/
+@[legal_model] def entityPenaltyArticleScope : LegalModel (List EntityPenaltyArticle) :=
+  ⟨entityPenaltyBinding.reading, [.art39Telecom, .art40FinancialPayment, .art41TelecomInternet, .art43MonitorDuty]⟩
+
+/-- 四类机构罚则条款原文词项与构造子映射。 -/
+@[legal_model] def entityPenaltyArticleMapping : LegalModel.EnumerationMapping entityPenaltyArticleScope :=
+  { entries := [("电信业务经营者违反本法规定", [.art39Telecom]),
+      ("银行业金融机构、非银行支付机构违反本法规定", [.art40FinancialPayment]),
+      ("电信业务经营者、互联网服务提供者违反本法规定", [.art41TelecomInternet]),
+      ("违反本法第二十五条第二款规定", [.art43MonitorDuty])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
+/-- 第 39、40、41、43 条两档违法情节集合。 -/
+@[legal_model] def entityViolationSeverityScope : LegalModel (List EntityViolationSeverity) :=
+  ⟨entityPenaltyBinding.reading, [.minor, .serious]⟩
+
+/-- 两档违法情节原文词项与构造子映射。 -/
+@[legal_model] def entityViolationSeverityMapping : LegalModel.EnumerationMapping entityViolationSeverityScope :=
+  { entries := [("情节较轻的", [.minor]), ("情节严重的", [.serious])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
 /-- 机构罚款 50 万元无缝衔接定理：四条罚则中，情节较轻上限与情节严重下限均精确等于 50 万元（50,000,000 分）。 -/
 theorem entityPenalty_fifty_wan_seam (art : EntityPenaltyArticle) :
     (entityPenaltySpec art .minor).entityFineFen.maxVal = 50_000_000 ∧
@@ -509,7 +583,7 @@ theorem art46_civil_liability_iff (c a : Bool) (act harm : FactStatus) :
   cases act <;> cases harm <;> simp [art46CivilLiabilityAttached, FactStatus.all, FactStatus.and]
 
 /-- 第 48 条涉案决定类别。 -/
-@[legal_model] inductive ChallengedDecisionKind where
+@[legal_model, legal_non_action] inductive ChallengedDecisionKind where
   /-- 依照本法作出的行政处罚决定。 -/
   | administrativePenalty
   /-- 依照本法作出的行政强制措施决定。 -/
@@ -517,6 +591,9 @@ theorem art46_civil_liability_iff (c a : Bool) (act harm : FactStatus) :
   /-- 非本法第 48 条所指的两类决定（如民事争议或刑事侦查措施）。 -/
   | otherDecision
   deriving DecidableEq, Repr
+
+attribute [legal_auxiliary "非本法第48条明列的两类行政决定，用作救济范围外边界反例"]
+  ChallengedDecisionKind.otherDecision
 
 /-- 第 48 条：对依照本法作出的行政处罚或行政强制措施决定不服的，可依法申请行政复议或提起行政诉讼。 -/
 @[legal_model] def art48AdminRemedyEligible (kind : ChallengedDecisionKind)
@@ -539,6 +616,18 @@ theorem art46_civil_liability_iff (c a : Bool) (act harm : FactStatus) :
      scopeNote := "仅刻画本条救济触发范围，不判断复议前置、起诉期限或法院管辖等程序条件。"
      externalFacts := ["被诉决定是否系依照本法作出及当事人是否不服。"] },
    art48AdminRemedyEligible⟩
+
+/-- 第 48 条明列可申请复议或提起行政诉讼的两类行政决定集合。 -/
+@[legal_model] def challengedDecisionKindScope : LegalModel (List ChallengedDecisionKind) :=
+  ⟨art48Binding.reading, [.administrativePenalty, .administrativeCompulsoryMeasure]⟩
+
+/-- 第 48 条两类可诉行政决定原文词项与构造子映射。 -/
+@[legal_model] def challengedDecisionKindMapping : LegalModel.EnumerationMapping challengedDecisionKindScope :=
+  { entries := [("行政处罚", [.administrativePenalty]), ("行政强制措施", [.administrativeCompulsoryMeasure])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
 
 /-- 第 48 条充要定理：行政复议或行政诉讼救济前提成立，当且仅当系依照本法作出的行政处罚或行政强制措施且当事人不服。 -/
 theorem art48_remedy_eligible_iff (k : ChallengedDecisionKind) (u o : FactStatus) :
